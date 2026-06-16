@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+             request.auth.token.email == 'diromaeuropeantowhid@gmail.com' && 
+             request.auth.token.email_verified == true;
+    }
+
+    // Default Deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users Collection and Sub-collections
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && 
+                    incoming().keys().hasAll(['uid', 'displayName', 'email']) &&
+                    incoming().uid == userId;
+      allow update: if isOwner(userId) &&
+                    incoming().uid == existing().uid;
+      allow delete: if isOwner(userId);
+
+      // Tasks Sub-collection Rules
+      match /tasks/{taskId} {
+        allow list, get: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+                      incoming().keys().hasAll(['taskId', 'title', 'assignedTime', 'status', 'isSubtask']) &&
+                      incoming().taskId == taskId &&
+                      incoming().title is string && incoming().title.size() <= 200 &&
+                      incoming().status in ['pending', 'completed', 'skipped', 'swapped'] &&
+                      incoming().isSubtask is bool;
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+                      incoming().taskId == existing().taskId &&
+                      incoming().title is string && incoming().title.size() <= 200 &&
+                      incoming().status in ['pending', 'completed', 'skipped', 'swapped'];
+        allow delete: if isOwner(userId);
+      }
+
+      // Weekly Plans Sub-collection Rules
+      match /weeklyPlans/{weekId} {
+        allow list, get: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidId(weekId) &&
+                              incoming().keys().hasAll(['weekId', 'days']) &&
+                              incoming().weekId == weekId;
+        allow delete: if isOwner(userId);
+      }
+
+      // Swap History Sub-collection Rules
+      match /swapHistory/{swapId} {
+        allow list, get: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(swapId) &&
+                      incoming().keys().hasAll(['swapId', 'originalTask', 'displacedTask', 'swapTime', 'date']) &&
+                      incoming().swapId == swapId;
+        allow update, delete: if isOwner(userId);
+      }
+
+      // Daily Reports Sub-collection Rules
+      match /reports/{reportId} {
+        allow list, get: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(reportId) &&
+                      incoming().keys().hasAll(['date', 'generatedAt', 'summary']) &&
+                      incoming().date is string;
+        allow update, delete: if isOwner(userId);
+      }
+
+      // Settings Preferences Document Rules
+      match /settings/preferences {
+        allow get: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) &&
+                              incoming().keys().hasAll(['darkMode', 'notificationsEnabled', 'weekStartDay']) &&
+                              incoming().darkMode is bool &&
+                              incoming().notificationsEnabled is bool &&
+                              incoming().weekStartDay in ['Sunday', 'Monday'];
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

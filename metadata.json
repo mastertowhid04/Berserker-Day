@@ -1,0 +1,6 @@
+{
+  "name": "Berserker Day Scheduler",
+  "description": "A high-performance offline-first smart day scheduler with automated task swapping, weekly day-by-day plan copying, real-time analytics, and printable daily PDF reports.",
+  "requestFramePermissions": ["notifications"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

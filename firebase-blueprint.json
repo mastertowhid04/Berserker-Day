@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "user": {
+      "title": "UserProfile",
+      "description": "Public and private metadata for a scheduler operator",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email"]
+    },
+    "task": {
+      "title": "Task",
+      "description": "An attention block scheduled on a specific date or inside a weekly plan",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "assignedTime": { "type": "string" },
+        "assignedDate": { "type": "string" },
+        "dayOfWeek": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed", "skipped", "swapped"] },
+        "isSubtask": { "type": "boolean" },
+        "parentTaskId": { "type": "string" },
+        "swappedFromTime": { "type": "string" },
+        "actualCompletionTime": { "type": "string" }
+      },
+      "required": ["taskId", "title", "assignedTime", "status", "isSubtask"]
+    },
+    "weeklyPlan": {
+      "title": "WeeklyPlan",
+      "description": "Planner record containing array allocations for the week",
+      "type": "object",
+      "properties": {
+        "weekId": { "type": "string" },
+        "days": { "type": "object" }
+      },
+      "required": ["weekId", "days"]
+    },
+    "swapHistory": {
+      "title": "SwapHistoryItem",
+      "description": "Audit record of a task swap operation compiled by the tactical engine",
+      "type": "object",
+      "properties": {
+        "swapId": { "type": "string" },
+        "originalTask": { "type": "object" },
+        "displacedTask": { "type": "object" },
+        "swapTime": { "type": "string" },
+        "date": { "type": "string" }
+      },
+      "required": ["swapId", "originalTask", "displacedTask", "swapTime", "date"]
+    },
+    "dailyReport": {
+      "title": "DailyReport",
+      "description": "Compiled executive briefing or daily performance statistics metric",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "summary": { "type": "object" },
+        "pdfDataUrl": { "type": "string" }
+      },
+      "required": ["date", "generatedAt", "summary"]
+    },
+    "settings": {
+      "title": "UserSettings",
+      "description": "Preferences configured by the operator",
+      "type": "object",
+      "properties": {
+        "darkMode": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "weekStartDay": { "type": "string", "enum": ["Sunday", "Monday"] }
+      },
+      "required": ["darkMode", "notificationsEnabled", "weekStartDay"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "Root user documentation node"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "task",
+      "description": "Sub-collection indexing day-to-day active task lists scheduled"
+    },
+    "/users/{userId}/weeklyPlans/{weekId}": {
+      "schema": "weeklyPlan",
+      "description": "Preset weekly planner maps indexing user templates"
+    },
+    "/users/{userId}/swapHistory/{swapId}": {
+      "schema": "swapHistory",
+      "description": "Ledger of early completions resulting in sub-task shifts and displacements"
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": "dailyReport",
+      "description": "Listings of completed briefing cycles and downloaded targets"
+    },
+    "/users/{userId}/settings/preferences": {
+      "schema": "settings",
+      "description": "Operators toggle control document holding active theme choices"
+    }
+  }
+}
